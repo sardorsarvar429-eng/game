@@ -1,1 +1,1144 @@
 
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Toshkent Taksisi — Salon &amp; Shahar</title>
+    <script src="https://yandex.ru/games/sdk/v2"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        body {
+            margin: 0;
+            padding: 0;
+            background: #070b11;
+            color: #f8fafc;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+        #hud {
+            width: 100%;
+            max-width: 800px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 14px;
+            background: #121a26;
+            border: 1px solid #26354a;
+            border-bottom: none;
+            border-radius: 14px 14px 0 0;
+            font-size: 13px;
+            font-weight: 700;
+        }
+        .pill {
+            background: rgba(255, 255, 255, 0.06);
+            padding: 5px 10px;
+            border-radius: 999px;
+        }
+        .gold { color: #ffd43b; }
+        .green { color: #51cf66; }
+        .cyan { color: #38bdf8; }
+
+        .top-btn {
+            background: #1d293b;
+            color: #f8fafc;
+            border: 1px solid #394e6e;
+            padding: 6px 11px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .top-btn.active {
+            background: #ffd43b;
+            color: #111;
+            border-color: #ffd43b;
+        }
+
+        #stageWrap {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            height: 68vh;
+            min-height: 390px;
+            border: 1px solid #26354a;
+            border-radius: 0 0 14px 14px;
+            overflow: hidden;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75);
+        }
+        canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+            background: #18261d;
+        }
+        #missionBar {
+            position: absolute;
+            top: 12px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(9, 14, 22, 0.88);
+            border: 1px solid rgba(255, 212, 59, 0.55);
+            padding: 7px 16px;
+            border-radius: 999px;
+            font-size: 13px;
+            font-weight: 600;
+            white-space: nowrap;
+            pointer-events: none;
+        }
+        #radarBox {
+            position: absolute;
+            right: 12px;
+            bottom: 12px;
+            width: 120px;
+            height: 120px;
+            border-radius: 14px;
+            background: rgba(9, 13, 20, 0.88);
+            border: 2px solid rgba(255, 255, 255, 0.22);
+            pointer-events: none;
+        }
+        .modal-panel {
+            position: absolute;
+            inset: 0;
+            background: rgba(7, 11, 18, 0.93);
+            backdrop-filter: blur(5px);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 20px;
+            z-index: 10;
+        }
+        .modal-panel h2 {
+            margin: 0 0 10px;
+            font-size: 26px;
+            color: #ffd43b;
+        }
+        .garage-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+            gap: 12px;
+            width: 100%;
+            max-width: 600px;
+            margin: 14px 0;
+        }
+        .car-card {
+            background: #151e2c;
+            border: 1px solid #2d3e56;
+            border-radius: 12px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+        }
+        .car-card.active {
+            border-color: #ffd43b;
+        }
+        .btn-gold {
+            margin-top: 8px;
+            padding: 10px 20px;
+            font-size: 13px;
+            font-weight: bold;
+            background: linear-gradient(180deg, #ffe066, #f59f00);
+            color: #111;
+            border: none;
+            border-radius: 9px;
+            cursor: pointer;
+        }
+        .btn-sec {
+            margin-top: 10px;
+            padding: 10px 18px;
+            font-size: 13px;
+            font-weight: bold;
+            background: #1e293b;
+            color: #f8fafc;
+            border: 1px solid #3b4e6b;
+            border-radius: 9px;
+            cursor: pointer;
+        }
+
+        #controlsRow {
+            width: 100%;
+            max-width: 800px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-top: 10px;
+            padding: 0 6px;
+        }
+        .dpad {
+            display: grid;
+            grid-template-columns: repeat(3, 52px);
+            grid-template-rows: repeat(2, 42px);
+            gap: 5px;
+        }
+        .key-btn {
+            background: #192230;
+            color: #f1f5f9;
+            border: 1px solid #334155;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+        .key-btn:active, .key-btn.active {
+            background: #ffd43b;
+            color: #111;
+        }
+        .empty { visibility: hidden; }
+        .right-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 7px;
+            justify-content: flex-end;
+        }
+        .act-btn {
+            padding: 10px 13px;
+            border-radius: 10px;
+            border: 1px solid #3b4b63;
+            background: #172130;
+            color: #e2e8f0;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+        .act-btn.active, .act-btn:active {
+            background: #38bdf8;
+            color: #080c12;
+            border-color: #38bdf8;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="hud">
+        <div class="pill">💰 Pul: <span id="money" class="gold">0</span></div>
+        <div class="pill">⏱️ Vaqt: <span id="time" class="gold">80</span>s</div>
+        <div class="pill">🏆 Rekord: <span id="best" class="green">0</span></div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="top-btn" onclick="openGarage()">🚗 Garaj</button>
+            <button class="top-btn active" id="camBtn" onclick="toggleCamera()">📷 Ichki / Tashqi</button>
+            <button class="top-btn" id="soundBtn" onclick="toggleSound()">🔊 Yon</button>
+        </div>
+    </div>
+
+    <div id="stageWrap">
+        <canvas id="gameCanvas" width="1000" height="680"></canvas>
+        <div id="missionBar">🟡 Yo'lovchini oling!</div>
+        <canvas id="radarBox" width="120" height="120"></canvas>
+
+        <div class="modal-panel" id="garageModal">
+            <h2>🚗 Toshkent Garaji</h2>
+            <p>Balans: <strong id="garageMoney" class="gold">0</strong></p>
+            <div class="garage-grid" id="garageList"></div>
+            <button class="btn-sec" onclick="closeGarage()">O'yinga qaytish</button>
+        </div>
+
+        <div class="modal-panel" id="endModal">
+            <h2>Smena Yakunlandi!</h2>
+            <p>Ishlangan pul: <strong id="finalMoney" class="gold">0</strong></p>
+            <p>Eng yaxshi rekord: <strong id="finalBest" class="green">0</strong></p>
+            <button class="btn-gold" onclick="restartWithAd()">Yana yo'lga chiqish</button>
+        </div>
+    </div>
+
+    <div id="controlsRow">
+        <div class="dpad">
+            <div class="empty"></div>
+            <button class="key-btn" data-key="ArrowUp">▲</button>
+            <div class="empty"></div>
+            <button class="key-btn" data-key="ArrowLeft">◀</button>
+            <button class="key-btn" data-key="ArrowDown">▼</button>
+            <button class="key-btn" data-key="ArrowRight">▶</button>
+        </div>
+        <div class="right-actions">
+            <button class="act-btn" id="hornBtn">📣 Signal (H)</button>
+            <button class="act-btn active" id="lightBtn" onclick="toggleLights()">💡 Fara (L)</button>
+            <button class="act-btn" id="turboBtn">⚡ Turbo (Shift)</button>
+        </div>
+    </div>
+
+    <script>
+        let ysdk = null;
+        let playerSdk = null;
+
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const radar = document.getElementById('radarBox');
+        const rctx = radar.getContext('2d');
+
+        const moneyEl = document.getElementById('money');
+        const timeEl = document.getElementById('time');
+        const bestEl = document.getElementById('best');
+        const missionEl = document.getElementById('missionBar');
+        const garageModal = document.getElementById('garageModal');
+        const garageList = document.getElementById('garageList');
+        const garageMoneyEl = document.getElementById('garageMoney');
+        const endModal = document.getElementById('endModal');
+        const finalMoneyEl = document.getElementById('finalMoney');
+        const finalBestEl = document.getElementById('finalBest');
+        const camBtn = document.getElementById('camBtn');
+        const soundBtn = document.getElementById('soundBtn');
+        const lightBtn = document.getElementById('lightBtn');
+
+        const MAP_W = 2800;
+        const MAP_H = 2800;
+        const ROAD_W = 148;
+        const vRoads = [560, 1400, 2240];
+        const hRoads = [560, 1400, 2240];
+
+        const carsCatalog = [
+            { id: 'cobalt', name: 'Cobalt Taksi', price: 0, speed: 4.7, color: '#ffd43b', payBonus: 130 },
+            { id: 'gentra', name: 'Gentra Komfort', price: 450, speed: 5.5, color: '#38bdf8', payBonus: 190 },
+            { id: 'malibu', name: 'Malibu Biznes', price: 1100, speed: 6.4, color: '#f97316', payBonus: 270 }
+        ];
+
+        let ownedCars = JSON.parse(localStorage.getItem('tosh_v2_owned') || '["cobalt"]');
+        let selectedCarId = localStorage.getItem('tosh_v2_car') || 'cobalt';
+        let money = Number(localStorage.getItem('tosh_v2_money') || 0);
+        let bestScore = Number(localStorage.getItem('tosh_v2_best') || 0);
+        moneyEl.textContent = money;
+        bestEl.textContent = bestScore;
+
+        let timeLeft = 80;
+        let running = true;
+        let pausedByGarage = false;
+        let hasPassenger = false;
+        let camMode = 'outside'; // 'outside' | 'cabin'
+        let lightsOn = true;
+        let soundOn = true;
+        let turbo = 100;
+        let hitCd = 0;
+        let tClock = 0;
+        let currentSpeed = 0;
+
+        let audioCtx = null;
+        function ensureAudio() {
+            if (!audioCtx) {
+                const AC = window.AudioContext || window.webkitAudioContext;
+                if (AC) audioCtx = new AC();
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume().catch(() => {});
+            }
+        }
+        function beep(freq, dur, type = 'triangle', vol = 0.08) {
+            if (!soundOn) return;
+            ensureAudio();
+            if (!audioCtx) return;
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type = type;
+            o.frequency.value = freq;
+            g.gain.value = vol;
+            o.connect(g);
+            g.connect(audioCtx.destination);
+            o.start();
+            o.stop(audioCtx.currentTime + dur);
+        }
+        function playHorn() {
+            beep(410, 0.13, 'sawtooth', 0.07);
+            setTimeout(() => beep(340, 0.17, 'sawtooth', 0.07), 105);
+        }
+
+        function getActiveCar() {
+            return carsCatalog.find(c => c.id === selectedCarId) || carsCatalog[0];
+        }
+
+        // Mashina kattaroq qilindi (54x92) — ichki salon aniq ko'rinadi
+        const car = {
+            x: 1400,
+            y: 2240,
+            w: 54,
+            h: 92,
+            angle: 0,
+            steer: 0
+        };
+
+        const cam = { x: car.x, y: car.y };
+
+        const districts = [
+            { x: 1400, y: 1400, name: "Amir Temur Maydoni" },
+            { x: 560, y: 1400, name: "Chorsu Bozori" },
+            { x: 1400, y: 560, name: "Yunusobod" },
+            { x: 2240, y: 1400, name: "Tashkent City" },
+            { x: 1400, y: 2240, name: "Janubiy Vokzal" },
+            { x: 560, y: 560, name: "Beruniy" },
+            { x: 2240, y: 560, name: "Buyuk Ipak Yo'li" },
+            { x: 560, y: 2240, name: "Chilonzor" },
+            { x: 2240, y: 2240, name: "Yashnobod" }
+        ];
+
+        const blocks = [];
+        const xEdges = [120, 560, 1400, 2240, 2680];
+        const yEdges = [120, 560, 1400, 2240, 2680];
+        const palette = ['#28374d', '#3a2d4f', '#25453b', '#4a3628', '#2c3e50'];
+
+        for (let ix = 0; ix < xEdges.length - 1; ix++) {
+            for (let iy = 0; iy < yEdges.length - 1; iy++) {
+                const bx = xEdges[ix] + ROAD_W / 2 + 18;
+                const by = yEdges[iy] + ROAD_W / 2 + 18;
+                const bw = (xEdges[ix + 1] - ROAD_W / 2 - 18) - bx;
+                const bh = (yEdges[iy + 1] - ROAD_W / 2 - 18) - by;
+                if (bw > 90 && bh > 90) {
+                    blocks.push({ x: bx, y: by, w: bw, h: bh, color: palette[(ix + iy) % palette.length] });
+                }
+            }
+        }
+
+        let pickupSpot = districts[0];
+        let dropSpot = districts[3];
+        let passengerShirt = '#ff6b6b';
+
+        const aiCars = [
+            { axis: 'h', pos: 560, coord: 200, dir: 1, spd: 3.1, color: '#ef4444' },
+            { axis: 'h', pos: 1400, coord: 2500, dir: -1, spd: 3.3, color: '#3b82f6' },
+            { axis: 'h', pos: 2240, coord: 400, dir: 1, spd: 2.9, color: '#10b981' },
+            { axis: 'v', pos: 560, coord: 300, dir: 1, spd: 3.0, color: '#a855f7' },
+            { axis: 'v', pos: 1400, coord: 2400, dir: -1, spd: 3.4, color: '#f43f5e' },
+            { axis: 'v', pos: 2240, coord: 600, dir: 1, spd: 3.2, color: '#06b6d4' }
+        ];
+
+        const pedestrians = Array.from({ length: 18 }, (_, i) => ({
+            bx: 560 + (i % 3) * 840 + Math.cos(i) * 55,
+            by: 560 + Math.floor(i / 3) % 3 * 840 + Math.sin(i) * 55,
+            x: 1400,
+            y: 1400,
+            phase: i * 0.8,
+            shirt: ['#f87171', '#60a5fa', '#4ade80', '#f472b6', '#facc15'][i % 5]
+        }));
+
+        const sparks = [];
+
+        if (typeof YaGames !== 'undefined') {
+            YaGames.init().then(_sdk => {
+                ysdk = _sdk;
+                ysdk.features.LoadingAPI?.ready();
+                return ysdk.getPlayer();
+            }).then(_p => {
+                playerSdk = _p;
+                return playerSdk.getData(['bestScore', 'money']);
+            }).then(d => {
+                if (d) {
+                    if (typeof d.bestScore === 'number') {
+                        bestScore = Math.max(bestScore, d.bestScore);
+                        bestEl.textContent = bestScore;
+                    }
+                    if (typeof d.money === 'number') {
+                        money = Math.max(money, d.money);
+                        moneyEl.textContent = money;
+                    }
+                }
+            }).catch(() => {});
+        }
+
+        function persistProgress() {
+            if (money > bestScore) bestScore = money;
+            bestEl.textContent = bestScore;
+            moneyEl.textContent = money;
+            localStorage.setItem('tosh_v2_money', money);
+            localStorage.setItem('tosh_v2_best', bestScore);
+            localStorage.setItem('tosh_v2_owned', JSON.stringify(ownedCars));
+            localStorage.setItem('tosh_v2_car', selectedCarId);
+            if (playerSdk) {
+                playerSdk.setData({ bestScore, money }).catch(() => {});
+            }
+        }
+
+        function toggleCamera() {
+            camMode = camMode === 'outside' ? 'cabin' : 'outside';
+            camBtn.textContent = camMode === 'outside' ? '📷 Tashqi + Salon' : '📷 Kabina (Ichki)';
+        }
+
+        function toggleSound() {
+            soundOn = !soundOn;
+            soundBtn.textContent = soundOn ? '🔊 Yon' : '🔇 O\'ch';
+        }
+
+        function toggleLights() {
+            lightsOn = !lightsOn;
+            lightBtn.classList.toggle('active', lightsOn);
+        }
+
+        function renderGarage() {
+            garageMoneyEl.textContent = money;
+            garageList.innerHTML = '';
+            carsCatalog.forEach(item => {
+                const owned = ownedCars.includes(item.id);
+                const active = selectedCarId === item.id;
+                const card = document.createElement('div');
+                card.className = 'car-card' + (active ? ' active' : '');
+                card.innerHTML = `
+                    <div style="width:26px;height:26px;border-radius:50%;background:${item.color}"></div>
+                    <strong>${item.name}</strong>
+                    <span style="font-size:12px;color:#94a3b8">Tezlik: ${item.speed} • Qatnov: +${item.payBonus}</span>
+                `;
+                const btn = document.createElement('button');
+                btn.className = 'btn-gold';
+                if (active) {
+                    btn.textContent = 'Tanlangan';
+                    btn.disabled = true;
+                } else if (owned) {
+                    btn.textContent = 'Minish';
+                    btn.onclick = () => {
+                        selectedCarId = item.id;
+                        persistProgress();
+                        renderGarage();
+                    };
+                } else {
+                    btn.textContent = `Sotib olish (${item.price})`;
+                    btn.onclick = () => {
+                        if (money >= item.price) {
+                            money -= item.price;
+                            ownedCars.push(item.id);
+                            selectedCarId = item.id;
+                            persistProgress();
+                            renderGarage();
+                        } else {
+                            beep(180, 0.14, 'sawtooth', 0.06);
+                        }
+                    };
+                }
+                card.appendChild(btn);
+                garageList.appendChild(card);
+            });
+        }
+
+        function openGarage() {
+            pausedByGarage = true;
+            renderGarage();
+            garageModal.style.display = 'flex';
+        }
+
+        function closeGarage() {
+            garageModal.style.display = 'none';
+            pausedByGarage = false;
+        }
+
+        function assignTrip() {
+            const shirts = ['#ff6b6b', '#4dabf7', '#69db7c', '#da77f2', '#ffa94d'];
+            hasPassenger = false;
+            pickupSpot = districts[Math.floor(Math.random() * districts.length)];
+            let nextD = districts[Math.floor(Math.random() * districts.length)];
+            while (nextD === pickupSpot) {
+                nextD = districts[Math.floor(Math.random() * districts.length)];
+            }
+            dropSpot = nextD;
+            passengerShirt = shirts[Math.floor(Math.random() * shirts.length)];
+            missionEl.textContent = `🟡 "${pickupSpot.name}" hududidagi yo'lovchini oling!`;
+        }
+
+        function addBurst(x, y, color, n = 12) {
+            for (let i = 0; i < n; i++) {
+                const a = Math.random() * Math.PI * 2;
+                const sp = 1.2 + Math.random() * 2.8;
+                sparks.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 24, color });
+            }
+        }
+
+        const keys = {};
+        window.addEventListener('keydown', e => {
+            if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ', 'Shift'].includes(e.key)) {
+                e.preventDefault();
+            }
+            keys[e.key] = true;
+            keys[e.key.toLowerCase()] = true;
+            if (e.key.toLowerCase() === 'c') toggleCamera();
+            if (e.key.toLowerCase() === 'l') toggleLights();
+            if (e.key.toLowerCase() === 'h') playHorn();
+        });
+        window.addEventListener('keyup', e => {
+            keys[e.key] = false;
+            keys[e.key.toLowerCase()] = false;
+        });
+
+        document.querySelectorAll('.key-btn').forEach(btn => {
+            const k = btn.dataset.key;
+            const down = e => { e.preventDefault(); keys[k] = true; btn.classList.add('active'); };
+            const up = e => { e.preventDefault(); keys[k] = false; btn.classList.remove('active'); };
+            btn.addEventListener('touchstart', down, { passive: false });
+            btn.addEventListener('touchend', up, { passive: false });
+            btn.addEventListener('mousedown', down);
+            btn.addEventListener('mouseup', up);
+            btn.addEventListener('mouseleave', up);
+        });
+
+        document.getElementById('hornBtn').addEventListener('click', () => playHorn());
+
+        const turboBtn = document.getElementById('turboBtn');
+        const tDown = e => { e.preventDefault(); keys['Shift'] = true; turboBtn.classList.add('active'); };
+        const tUp = e => { e.preventDefault(); keys['Shift'] = false; turboBtn.classList.remove('active'); };
+        turboBtn.addEventListener('touchstart', tDown, { passive: false });
+        turboBtn.addEventListener('touchend', tUp, { passive: false });
+        turboBtn.addEventListener('mousedown', tDown);
+        turboBtn.addEventListener('mouseup', tUp);
+        turboBtn.addEventListener('mouseleave', tUp);
+
+        function hitBuilding(nx, ny) {
+            if (nx < 75 || nx > MAP_W - 75 || ny < 75 || ny > MAP_H - 75) return true;
+            for (const b of blocks) {
+                if (nx + 26 > b.x && nx - 26 < b.x + b.w && ny + 26 > b.y && ny - 26 < b.y + b.h) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        function update() {
+            if (!running || pausedByGarage) return;
+            tClock += 0.12;
+            if (hitCd > 0) hitCd--;
+
+            const activeSpec = getActiveCar();
+            let dx = 0;
+            let dy = 0;
+            if (keys['ArrowUp'] || keys['w']) dy -= 1;
+            if (keys['ArrowDown'] || keys['s']) dy += 1;
+            if (keys['ArrowLeft'] || keys['a']) dx -= 1;
+            if (keys['ArrowRight'] || keys['d']) dx += 1;
+
+            const useTurbo = (keys['Shift'] || keys[' ']) && turbo > 2 && (dx !== 0 || dy !== 0);
+            if (useTurbo) turbo = Math.max(0, turbo - 1.3);
+            else turbo = Math.min(100, turbo + 0.45);
+            turboBtn.textContent = `⚡ Turbo (${Math.round(turbo)}%)`;
+
+            const spd = useTurbo ? activeSpec.speed * 1.55 : activeSpec.speed;
+            car.steer = dx * 0.36;
+            currentSpeed = 0;
+
+            if (dx !== 0 || dy !== 0) {
+                const len = Math.hypot(dx, dy);
+                dx /= len;
+                dy /= len;
+                car.angle = Math.atan2(dy, dx) + Math.PI / 2;
+
+                const nx = car.x + dx * spd;
+                const ny = car.y + dy * spd;
+                if (!hitBuilding(nx, car.y)) car.x = nx;
+                if (!hitBuilding(car.x, ny)) car.y = ny;
+                currentSpeed = Math.round(spd * 22);
+            }
+
+            cam.x += (car.x - cam.x) * 0.1;
+            cam.y += (car.y - cam.y) * 0.1;
+
+            aiCars.forEach(c => {
+                c.coord += c.dir * c.spd;
+                if (c.coord > MAP_W - 120) c.coord = 120;
+                if (c.coord < 120) c.coord = MAP_W - 120;
+
+                const cx = c.axis === 'h' ? c.coord : c.pos;
+                const cy = c.axis === 'h' ? c.pos : c.coord;
+
+                if (hitCd === 0 && Math.hypot(car.x - cx, car.y - cy) < 42) {
+                    hitCd = 45;
+                    money = Math.max(0, money - 25);
+                    timeLeft = Math.max(1, timeLeft - 3);
+                    persistProgress();
+                    timeEl.textContent = timeLeft;
+                    beep(155, 0.18, 'sawtooth', 0.08);
+                    addBurst(car.x, car.y, '#ffd43b', 14);
+                }
+            });
+
+            pedestrians.forEach(p => {
+                p.phase += 0.08;
+                p.x = p.bx + Math.cos(p.phase) * 26;
+                p.y = p.by + Math.sin(p.phase * 1.2) * 18;
+            });
+
+            for (let i = sparks.length - 1; i >= 0; i--) {
+                const s = sparks[i];
+                s.x += s.vx;
+                s.y += s.vy;
+                s.life--;
+                if (s.life <= 0) sparks.splice(i, 1);
+            }
+
+            if (!hasPassenger) {
+                if (Math.hypot(car.x - pickupSpot.x, car.y - pickupSpot.y) < 50) {
+                    hasPassenger = true;
+                    beep(523, 0.1, 'sine', 0.09);
+                    setTimeout(() => beep(659, 0.14, 'sine', 0.09), 90);
+                    addBurst(pickupSpot.x, pickupSpot.y, '#ffd43b', 12);
+                    missionEl.textContent = `🟢 "${dropSpot.name}" tomon boring!`;
+                }
+            } else {
+                if (Math.hypot(car.x - dropSpot.x, car.y - dropSpot.y) < 50) {
+                    money += activeSpec.payBonus;
+                    timeLeft = Math.min(95, timeLeft + 7);
+                    persistProgress();
+                    timeEl.textContent = timeLeft;
+                    beep(587, 0.1, 'triangle', 0.1);
+                    setTimeout(() => beep(880, 0.16, 'triangle', 0.1), 95);
+                    addBurst(dropSpot.x, dropSpot.y, '#51cf66', 16);
+                    assignTrip();
+                }
+            }
+        }
+
+        function drawPerson(x, y, shirt, phase, wave = false) {
+            const swing = Math.sin(phase) * 4;
+            const arm = wave ? Math.sin(tClock * 2.5) * 6 : 0;
+
+            ctx.save();
+            ctx.translate(x, y);
+
+            ctx.fillStyle = 'rgba(0,0,0,0.35)';
+            ctx.beginPath();
+            ctx.ellipse(0, 8, 8, 4, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 2.6;
+            ctx.beginPath();
+            ctx.moveTo(-2.5, 2);
+            ctx.lineTo(-2.5 - swing * 0.5, 8);
+            ctx.moveTo(2.5, 2);
+            ctx.lineTo(2.5 + swing * 0.5, 8);
+            ctx.stroke();
+
+            ctx.strokeStyle = shirt;
+            ctx.lineWidth = 2.6;
+            ctx.beginPath();
+            ctx.moveTo(-4.5, -2);
+            ctx.lineTo(-8, 2 + swing * 0.4);
+            ctx.moveTo(4.5, -2);
+            ctx.lineTo(8, wave ? -8 + arm * 0.4 : 2 - swing * 0.4);
+            ctx.stroke();
+
+            ctx.fillStyle = shirt;
+            ctx.beginPath();
+            ctx.roundRect(-5, -4, 10, 8, 3);
+            ctx.fill();
+
+            ctx.fillStyle = '#ffddb8';
+            ctx.beginPath();
+            ctx.arc(0, -8.5, 4.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        // Mashina tashqi + ichki salon ko'rinishi (katta va aniq)
+        function drawPlayerCar() {
+            const spec = getActiveCar();
+            ctx.save();
+            ctx.translate(car.x, car.y);
+            ctx.rotate(car.angle);
+
+            if (hitCd > 0 && Math.floor(hitCd / 4) % 2 === 0) ctx.globalAlpha = 0.65;
+
+            if (lightsOn) {
+                const grad = ctx.createLinearGradient(0, -46, 0, -175);
+                grad.addColorStop(0, 'rgba(255, 243, 176, 0.36)');
+                grad.addColorStop(1, 'rgba(255, 243, 176, 0)');
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.moveTo(-18, -46);
+                ctx.lineTo(-70, -175);
+                ctx.lineTo(70, -175);
+                ctx.lineTo(18, -46);
+                ctx.closePath();
+                ctx.fill();
+            }
+
+            const w = car.w; // 54
+            const h = car.h; // 92
+
+            // Soya
+            ctx.fillStyle = 'rgba(0,0,0,0.48)';
+            ctx.beginPath();
+            ctx.roundRect(-w / 2 + 5, -h / 2 + 6, w, h, 14);
+            ctx.fill();
+
+            // G'ildiraklar
+            ctx.fillStyle = '#090c10';
+            [
+                { x: -w / 2 - 4, y: -h / 2 + 14, front: true },
+                { x: w / 2, y: -h / 2 + 14, front: true },
+                { x: -w / 2 - 4, y: h / 2 - 28, front: false },
+                { x: w / 2, y: h / 2 - 28, front: false }
+            ].forEach(wh => {
+                ctx.save();
+                ctx.translate(wh.x + 2, wh.y + 7);
+                if (wh.front) ctx.rotate(car.steer);
+                ctx.beginPath();
+                ctx.roundRect(-2.5, -7, 5, 14, 2);
+                ctx.fill();
+                ctx.restore();
+            });
+
+            // Kuzov ramkasi
+            ctx.fillStyle = spec.color;
+            ctx.beginPath();
+            ctx.roundRect(-w / 2, -h / 2, w, h, 14);
+            ctx.fill();
+
+            // Katta salon oynasi / ichki qism
+            ctx.fillStyle = '#19202b';
+            ctx.beginPath();
+            ctx.roundRect(-w / 2 + 5, -h / 2 + 14, w - 10, h - 28, 10);
+            ctx.fill();
+
+            // Old o'rindiqlar (chap va o'ng)
+            ctx.fillStyle = '#334155';
+            ctx.beginPath();
+            ctx.roundRect(-w / 2 + 8, -h / 2 + 22, 14, 14, 4);
+            ctx.roundRect(w / 2 - 22, -h / 2 + 22, 14, 14, 4);
+            ctx.fill();
+
+            // Orqa divan / o'rindiq
+            ctx.fillStyle = '#293548';
+            ctx.beginPath();
+            ctx.roundRect(-w / 2 + 8, 6, w - 16, 18, 5);
+            ctx.fill();
+
+            // Haydovchi (chap tomonda, yelkalari va boshi bilan)
+            ctx.fillStyle = '#3b82f6';
+            ctx.beginPath();
+            ctx.roundRect(-w / 2 + 7, -h / 2 + 23, 16, 12, 5);
+            ctx.fill();
+            ctx.fillStyle = '#ffddb8';
+            ctx.beginPath();
+            ctx.arc(-w / 2 + 15, -h / 2 + 27, 5.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Rul (haydovchi oldida, burilganda aylanadi)
+            ctx.save();
+            ctx.translate(-w / 2 + 15, -h / 2 + 18);
+            ctx.rotate(car.steer);
+            ctx.strokeStyle = '#e2e8f0';
+            ctx.lineWidth = 2.4;
+            ctx.beginPath();
+            ctx.arc(0, 0, 5, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+
+            // Agar yo'lovchi olingan bo'lsa — salon ichida o'ng old o'rindiqda ko'rinadi
+            if (hasPassenger) {
+                ctx.fillStyle = passengerShirt;
+                ctx.beginPath();
+                ctx.roundRect(w / 2 - 23, -h / 2 + 23, 16, 12, 5);
+                ctx.fill();
+                ctx.fillStyle = '#ffddb8';
+                ctx.beginPath();
+                ctx.arc(w / 2 - 15, -h / 2 + 27, 5.8, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Old oyna shaffof aks
+            ctx.fillStyle = 'rgba(186, 230, 253, 0.22)';
+            ctx.beginPath();
+            ctx.roundRect(-w / 2 + 5, -h / 2 + 6, w - 10, 9, 4);
+            ctx.fill();
+
+            // Faralar
+            ctx.fillStyle = lightsOn ? '#fef08a' : '#64748b';
+            ctx.beginPath();
+            ctx.arc(-w / 2 + 10, -h / 2 + 3, 3.6, 0, Math.PI * 2);
+            ctx.arc(w / 2 - 10, -h / 2 + 3, 3.6, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        // Kabina ichki ko'rinishi (katta rul, spidometr va yo'lovchi)
+        function drawCabinView() {
+            const cw = canvas.width;
+            const ch = canvas.height;
+
+            ctx.fillStyle = '#0c121c';
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(150, 0);
+            ctx.lineTo(55, ch - 150);
+            ctx.lineTo(0, ch - 150);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.moveTo(cw, 0);
+            ctx.lineTo(cw - 150, 0);
+            ctx.lineTo(cw - 55, ch - 150);
+            ctx.lineTo(cw, ch - 150);
+            ctx.closePath();
+            ctx.fill();
+
+            // Salon paneli
+            ctx.fillStyle = '#121a28';
+            ctx.fillRect(0, ch - 150, cw, 150);
+
+            ctx.strokeStyle = '#334155';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(0, ch - 150);
+            ctx.lineTo(cw, ch - 150);
+            ctx.stroke();
+
+            // Spidometr
+            ctx.fillStyle = '#090e16';
+            ctx.beginPath();
+            ctx.arc(cw * 0.52, ch - 82, 34, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 2.5;
+            ctx.stroke();
+
+            ctx.fillStyle = '#f8fafc';
+            ctx.font = 'bold 15px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(`${currentSpeed}`, cw * 0.52, ch - 78);
+            ctx.font = '10px sans-serif';
+            ctx.fillStyle = '#94a3b8';
+            ctx.fillText('KM/H', cw * 0.52, ch - 65);
+
+            // Katta rul
+            ctx.save();
+            ctx.translate(cw * 0.34, ch - 68);
+            ctx.rotate(car.steer * 1.4);
+            ctx.strokeStyle = '#e2e8f0';
+            ctx.lineWidth = 10;
+            ctx.beginPath();
+            ctx.arc(0, 0, 50, 0, Math.PI * 2);
+            ctx.stroke();
+
+            ctx.strokeStyle = '#94a3b8';
+            ctx.lineWidth = 6;
+            ctx.beginPath();
+            ctx.moveTo(-45, 0);
+            ctx.lineTo(45, 0);
+            ctx.moveTo(0, 0);
+            ctx.lineTo(0, 45);
+            ctx.stroke();
+            ctx.restore();
+
+            // Yo'lovchi salon ichida o'ng tomonda
+            if (hasPassenger) {
+                ctx.fillStyle = passengerShirt;
+                ctx.beginPath();
+                ctx.roundRect(cw * 0.72 - 26, ch - 165, 52, 42, 16);
+                ctx.fill();
+                ctx.fillStyle = '#ffddb8';
+                ctx.beginPath();
+                ctx.arc(cw * 0.72, ch - 180, 18, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            ctx.fillStyle = 'rgba(255,255,255,0.82)';
+            ctx.font = 'bold 13px sans-serif';
+            ctx.textAlign = 'left';
+            ctx.fillText('SALON ICHIDAN KO\'RINISH', 24, ch - 162);
+        }
+
+        function drawCity() {
+            ctx.fillStyle = '#1a2820';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.save();
+            ctx.translate(canvas.width / 2 - cam.x, canvas.height / 2 - cam.y);
+
+            ctx.fillStyle = '#262c36';
+            ctx.fillRect(0, 0, MAP_W, MAP_H);
+
+            ctx.fillStyle = '#2f3744';
+            hRoads.forEach(ry => ctx.fillRect(0, ry - ROAD_W / 2, MAP_W, ROAD_W));
+            vRoads.forEach(rx => ctx.fillRect(rx - ROAD_W / 2, 0, ROAD_W, MAP_H));
+
+            ctx.strokeStyle = 'rgba(255, 212, 59, 0.28)';
+            ctx.setLineDash([16, 14]);
+            ctx.lineWidth = 2.5;
+            hRoads.forEach(ry => {
+                ctx.beginPath();
+                ctx.moveTo(0, ry);
+                ctx.lineTo(MAP_W, ry);
+                ctx.stroke();
+            });
+            vRoads.forEach(rx => {
+                ctx.beginPath();
+                ctx.moveTo(rx, 0);
+                ctx.lineTo(rx, MAP_H);
+                ctx.stroke();
+            });
+            ctx.setLineDash([]);
+
+            blocks.forEach(b => {
+                ctx.fillStyle = 'rgba(0,0,0,0.38)';
+                ctx.beginPath();
+                ctx.roundRect(b.x + 5, b.y + 6, b.w, b.h, 12);
+                ctx.fill();
+
+                ctx.fillStyle = b.color;
+                ctx.beginPath();
+                ctx.roundRect(b.x, b.y, b.w, b.h, 12);
+                ctx.fill();
+            });
+
+            ctx.font = 'bold 13px sans-serif';
+            ctx.textAlign = 'center';
+            districts.forEach(d => {
+                ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+                ctx.beginPath();
+                ctx.roundRect(d.x - 74, d.y + 24, 148, 22, 6);
+                ctx.fill();
+                ctx.fillStyle = '#f1f5f9';
+                ctx.fillText(d.name, d.x, d.y + 39);
+            });
+
+            pedestrians.forEach(p => drawPerson(p.x, p.y, p.shirt, p.phase, false));
+
+            const pulse = Math.sin(tClock * 1.5) * 4;
+            if (!hasPassenger) {
+                ctx.strokeStyle = 'rgba(255, 212, 59, 0.85)';
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.arc(pickupSpot.x, pickupSpot.y, 24 + pulse, 0, Math.PI * 2);
+                ctx.stroke();
+                drawPerson(pickupSpot.x, pickupSpot.y, passengerShirt, tClock, true);
+            } else {
+                ctx.fillStyle = 'rgba(81, 207, 102, 0.24)';
+                ctx.beginPath();
+                ctx.arc(dropSpot.x, dropSpot.y, 28 + pulse, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#51cf66';
+                ctx.lineWidth = 3.5;
+                ctx.beginPath();
+                ctx.arc(dropSpot.x, dropSpot.y, 17, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+
+            aiCars.forEach(c => {
+                const cx = c.axis === 'h' ? c.coord : c.pos;
+                const cy = c.axis === 'h' ? c.pos : c.coord;
+                const ang = c.axis === 'h' ? (c.dir > 0 ? Math.PI / 2 : -Math.PI / 2) : (c.dir > 0 ? Math.PI : 0);
+
+                ctx.save();
+                ctx.translate(cx, cy);
+                ctx.rotate(ang);
+                ctx.fillStyle = 'rgba(0,0,0,0.38)';
+                ctx.beginPath();
+                ctx.roundRect(-14, -22, 30, 48, 8);
+                ctx.fill();
+
+                ctx.fillStyle = c.color;
+                ctx.beginPath();
+                ctx.roundRect(-16, -24, 32, 48, 8);
+                ctx.fill();
+
+                ctx.fillStyle = '#111827';
+                ctx.beginPath();
+                ctx.roundRect(-12, -14, 24, 18, 4);
+                ctx.fill();
+                ctx.restore();
+            });
+
+            drawPlayerCar();
+
+            sparks.forEach(s => {
+                ctx.globalAlpha = Math.max(0, s.life / 24);
+                ctx.fillStyle = s.color;
+                ctx.beginPath();
+                ctx.arc(s.x, s.y, 3.5, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            ctx.globalAlpha = 1;
+
+            ctx.restore();
+
+            if (camMode === 'cabin') {
+                drawCabinView();
+            }
+        }
+
+        function drawRadar() {
+            rctx.clearRect(0, 0, 120, 120);
+            const sx = 100 / MAP_W;
+            const sy = 100 / MAP_H;
+            const ox = 10;
+            const oy = 10;
+
+            rctx.strokeStyle = 'rgba(255,255,255,0.22)';
+            rctx.strokeRect(ox, oy, 100, 100);
+
+            const target = hasPassenger ? dropSpot : pickupSpot;
+            rctx.fillStyle = hasPassenger ? '#51cf66' : '#ffd43b';
+            rctx.beginPath();
+            rctx.arc(ox + target.x * sx, oy + target.y * sy, 4, 0, Math.PI * 2);
+            rctx.fill();
+
+            rctx.fillStyle = '#38bdf8';
+            rctx.beginPath();
+            rctx.arc(ox + car.x * sx, oy + car.y * sy, 3.8, 0, Math.PI * 2);
+            rctx.fill();
+        }
+
+        function loop() {
+            update();
+            drawCity();
+            drawRadar();
+            requestAnimationFrame(loop);
+        }
+
+        setInterval(() => {
+            if (!running || pausedByGarage) return;
+            timeLeft--;
+            timeEl.textContent = timeLeft;
+            if (timeLeft <= 0) {
+                running = false;
+                persistProgress();
+                finalMoneyEl.textContent = money;
+                finalBestEl.textContent = bestScore;
+                endModal.style.display = 'flex';
+            }
+        }, 1000);
+
+        function resetShift() {
+            timeLeft = 80;
+            turbo = 100;
+            hasPassenger = false;
+            car.x = 1400;
+            car.y = 2240;
+            car.angle = 0;
+            cam.x = car.x;
+            cam.y = car.y;
+            sparks.length = 0;
+            timeEl.textContent = timeLeft;
+            assignTrip();
+            endModal.style.display = 'none';
+            running = true;
+        }
+
+        function restartWithAd() {
+            if (ysdk && ysdk.adv) {
+                ysdk.adv.showFullscreenAdv({
+                    callbacks: {
+                        onClose: () => resetShift(),
+                        onError: () => resetShift()
+                    }
+                });
+            } else {
+                resetShift();
+            }
+        }
+
+        assignTrip();
+        loop();
+    </script>
+</body>
+</html>
